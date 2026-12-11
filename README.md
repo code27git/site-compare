@@ -13,4 +13,4 @@ Screenshot every pair in the map (after building the image in `screenshot/`):
 ./capture-all.sh
 ```
 
-This writes `shots/<type>--<page>/` folders with mobile and desktop PNGs of both sites.
+All PNGs land in `shots/`, named `<slug>__<mobile|desktop>__<domain>.png`, so the production and staging captures of each view sort next to each other.
