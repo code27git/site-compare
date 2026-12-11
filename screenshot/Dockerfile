@@ -11,4 +11,3 @@ COPY screenshot.py .
 VOLUME ["/screenshots"]
 
 ENTRYPOINT ["python", "/app/screenshot.py"]
-CMD ["--help"]

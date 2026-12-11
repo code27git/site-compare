@@ -1,13 +1,13 @@
 # Page screenshot (Docker + headless Chromium)
 
-`screenshot.py` opens each URL in headless Chromium (via Playwright) and saves two PNGs:
+`screenshot.py` takes exactly two URLs, typically the same page on two sites (e.g. live and staging), and saves a full-page PNG of each at two fixed viewports:
 
 | Viewport | Settings | Output file |
 |---|---|---|
 | Mobile | Playwright `iPhone 13` profile: 390×844 CSS px, pixel ratio 3, mobile user agent, touch | `<slug>__mobile.png` |
-| Desktop | 1440×900, pixel ratio 1 (same as `site-comparison/scripts/shot.js`) | `<slug>__desktop.png` |
+| Desktop | 1440×900, pixel ratio 1 | `<slug>__desktop.png` |
 
-Both viewports are fixed; every URL is always captured at both. `<slug>` is the host + path, e.g. `www.libraryfutures.net_about`.
+`<slug>` is the host + path, e.g. `www.libraryfutures.net_about`. Files go to `/screenshots` inside the container.
 
 ## Build
 
@@ -19,36 +19,17 @@ The image is based on `mcr.microsoft.com/playwright/python:v1.66.0-noble`, which
 
 ## Run
 
-Mount a host folder at `/screenshots` to collect the files:
-
 ```bash
-# Viewport-only screenshots (what you see above the fold)
-docker run --rm -v "$PWD/shots:/screenshots" page-screenshot https://www.libraryfutures.net/
-
-# Full scrollable page, live vs staging
-docker run --rm -v "$PWD/shots:/screenshots" page-screenshot --full-page \
+docker run --rm -v "$PWD/shots:/screenshots" page-screenshot \
   https://www.libraryfutures.net/about \
   https://lf-web-git-staging-nyu-engelberg.vercel.app/about
 ```
 
-Add `--shm-size=1g` to `docker run` if you capture many large pages in one go.
+This writes four PNGs to `./shots`. Exit code is 0 when all four succeed and 1 if any failed (failures are listed on stderr; the rest still run).
 
-## Options
+## Behaviour
 
-| Flag | Default | Meaning |
-|---|---|---|
-| `--out DIR` | `/screenshots` | Output folder inside the container |
-| `--full-page` | off | Capture the whole page; scrolls through it first so lazy-loaded images appear |
-| `--max-height PX` | 12000 | Cap for `--full-page` captures, in CSS px |
-| `--wait MS` | 1000 | Extra wait after the page loads, for animations/fonts |
-| `--timeout MS` | 45000 | Navigation timeout |
-| `--ignore-https-errors` | off | Accept self-signed or invalid certificates |
-
-Exit code is 0 when every capture succeeded and 1 if any failed (failures are listed on stderr; other URLs still run).
-
-## Notes
-
-- Chromium cannot produce an image taller than about 16,000 device pixels. For tall full-page mobile captures the script lowers the pixel ratio (3 → 2 → 1) so the whole page fits, and prints a note when it does.
+- Each page is scrolled through before capture so lazy-loaded images appear, then given 1 s to settle.
+- Captures are cut off at 12,000 CSS px. Chromium cannot make an image taller than about 16,000 device pixels, so on long mobile pages the pixel ratio is lowered (3 → 2 → 1) to fit the whole page.
 - Navigation errors are retried twice. A `networkidle` timeout (pages with long-polling or analytics) is not an error: the page is captured as loaded.
 - Behind a proxy, pass it in with `-e HTTPS_PROXY=http://host:port`; the script hands it to Chromium, which does not read proxy variables on its own.
-- Running locally without Docker: `pip install playwright && playwright install chromium`, then `python screenshot.py URL --out ./shots`.
