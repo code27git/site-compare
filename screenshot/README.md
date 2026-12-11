@@ -4,10 +4,10 @@
 
 | Viewport | Settings | Output file |
 |---|---|---|
-| Mobile | Playwright `iPhone 13` profile: 390×844 CSS px, pixel ratio 3, mobile user agent, touch | `<slug>__mobile.png` |
-| Desktop | 1440×900, pixel ratio 1 | `<slug>__desktop.png` |
+| Mobile | Playwright `iPhone 13` profile: 390×844 CSS px, pixel ratio 3, mobile user agent, touch | `<slug>__mobile__<domain>.png` |
+| Desktop | 1440×900, pixel ratio 1 | `<slug>__desktop__<domain>.png` |
 
-`<slug>` is the host + path, e.g. `www.libraryfutures.net_about`. Files go to `/screenshots` inside the container.
+`<slug>` is the URL path (`home` for the homepage), e.g. `about__desktop__www.libraryfutures.net.png`. Sorted by name, the production and staging captures of the same view sit next to each other. Files go to `/screenshots` inside the container.
 
 ## Build
 

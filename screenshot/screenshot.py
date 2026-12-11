@@ -8,8 +8,11 @@ Each URL is captured twice:
     mobile   Playwright's "iPhone 13" profile (390x844, pixel ratio 3, mobile user agent, touch)
     desktop  1440x900, pixel ratio 1
 
-PNGs are written to /screenshots as <slug>__mobile.png and <slug>__desktop.png,
-where <slug> is the URL's host and path.
+PNGs are written to /screenshots as <slug>__<mobile|desktop>__<domain>.png, where
+<slug> is the URL's path ("home" for the homepage), so sorting by name puts the
+same view of both sites side by side, e.g.
+    about__desktop__lf-web-git-staging-nyu-engelberg.vercel.app.png
+    about__desktop__www.libraryfutures.net.png
 """
 import os
 import re
@@ -30,11 +33,12 @@ RETRIES = 2             # extra attempts after a navigation error
 
 
 def slugify(url):
+    """Path part of the URL, e.g. /events/foo/ -> events_foo; the homepage is "home"."""
     p = urlparse(url)
-    s = f"{p.netloc}{p.path}".rstrip("/") or p.netloc
+    s = p.path.strip("/")
     if p.query:
         s += "_" + p.query
-    return re.sub(r"[^A-Za-z0-9._-]+", "_", s).strip("_") or "page"
+    return re.sub(r"[^A-Za-z0-9._-]+", "_", s).strip("_") or "home"
 
 
 def load(page, url):
@@ -107,7 +111,7 @@ def main():
         try:
             for url in urls:
                 for name, opts in viewports:
-                    path = OUT_DIR / f"{slugify(url)}__{name}.png"
+                    path = OUT_DIR / f"{slugify(url)}__{name}__{urlparse(url).netloc}.png"
                     try:
                         capture(browser, url, opts, path)
                         print(f"ok   {name:7s} {url} -> {path}")
