@@ -2,12 +2,12 @@
 
 `screenshot.py` opens each URL in headless Chromium (via Playwright) and saves two PNGs:
 
-| Viewport | Default | Output file |
+| Viewport | Settings | Output file |
 |---|---|---|
 | Mobile | Playwright `iPhone 13` profile: 390×844 CSS px, pixel ratio 3, mobile user agent, touch | `<slug>__mobile.png` |
 | Desktop | 1440×900, pixel ratio 1 (same as `site-comparison/scripts/shot.js`) | `<slug>__desktop.png` |
 
-`<slug>` is the host + path, e.g. `www.libraryfutures.net_about`.
+Both viewports are fixed; every URL is always captured at both. `<slug>` is the host + path, e.g. `www.libraryfutures.net_about`.
 
 ## Build
 
@@ -42,9 +42,6 @@ Add `--shm-size=1g` to `docker run` if you capture many large pages in one go.
 | `--max-height PX` | 12000 | Cap for `--full-page` captures, in CSS px |
 | `--wait MS` | 1000 | Extra wait after the page loads, for animations/fonts |
 | `--timeout MS` | 45000 | Navigation timeout |
-| `--mobile-device NAME` | `iPhone 13` | Any Playwright device name, e.g. `Pixel 7`, `iPhone 15 Pro`, `Galaxy S9+` |
-| `--desktop-size WxH` | `1440x900` | Desktop viewport |
-| `--only mobile\|desktop` | both | Capture just one viewport |
 | `--ignore-https-errors` | off | Accept self-signed or invalid certificates |
 
 Exit code is 0 when every capture succeeded and 1 if any failed (failures are listed on stderr; other URLs still run).

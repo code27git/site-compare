@@ -3,8 +3,11 @@
 
 Usage:
     python screenshot.py URL [URL ...] [--out DIR] [--full-page] [--max-height PX] [--wait MS]
-                         [--mobile-device NAME] [--desktop-size WxH] [--only mobile|desktop]
                          [--ignore-https-errors]
+
+Each URL is captured twice:
+    mobile   Playwright's "iPhone 13" profile (390x844, pixel ratio 3, mobile user agent, touch)
+    desktop  1440x900, pixel ratio 1
 
 Output files are written as <out>/<slug>__mobile.png and <out>/<slug>__desktop.png.
 """
@@ -17,8 +20,8 @@ from urllib.parse import urlparse
 
 from playwright.sync_api import sync_playwright, Error as PlaywrightError
 
-DEFAULT_MOBILE_DEVICE = "iPhone 13"      # 390x844 CSS px, DPR 3, mobile UA, touch
-DEFAULT_DESKTOP_SIZE = "1440x900"        # matches the site-comparison shot.js
+MOBILE_DEVICE = "iPhone 13"                  # 390x844 CSS px, DPR 3, mobile UA, touch
+DESKTOP_VIEWPORT = {"width": 1440, "height": 900}  # matches the site-comparison shot.js
 
 
 def slugify(url: str) -> str:
@@ -101,34 +104,21 @@ def main():
                     help="With --full-page, cap the capture at this many CSS px (default 12000)")
     ap.add_argument("--wait", type=int, default=1000, help="Extra ms to wait after load before capturing (default 1000)")
     ap.add_argument("--timeout", type=int, default=45000, help="Navigation timeout in ms (default 45000)")
-    ap.add_argument("--mobile-device", default=DEFAULT_MOBILE_DEVICE,
-                    help=f"Playwright device profile for mobile (default '{DEFAULT_MOBILE_DEVICE}'), e.g. 'Pixel 7'")
-    ap.add_argument("--desktop-size", default=DEFAULT_DESKTOP_SIZE, help=f"Desktop viewport WxH (default {DEFAULT_DESKTOP_SIZE})")
     ap.add_argument("--ignore-https-errors", action="store_true", help="Accept invalid/self-signed TLS certificates")
-    ap.add_argument("--only", choices=["mobile", "desktop"], help="Capture only one of the two viewports")
     args = ap.parse_args()
-
-    try:
-        dw, dh = (int(x) for x in args.desktop_size.lower().split("x"))
-    except ValueError:
-        ap.error("--desktop-size must look like 1440x900")
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
 
     failures = 0
     with sync_playwright() as pw:
-        if args.mobile_device not in pw.devices:
-            ap.error(f"unknown device '{args.mobile_device}'. Examples: iPhone 13, iPhone 15 Pro, Pixel 7, Galaxy S9+")
-        mobile_opts = dict(pw.devices[args.mobile_device])
+        mobile_opts = dict(pw.devices[MOBILE_DEVICE])
         mobile_opts.pop("default_browser_type", None)
-        desktop_opts = {"viewport": {"width": dw, "height": dh}, "device_scale_factor": 1}
+        desktop_opts = {"viewport": DESKTOP_VIEWPORT, "device_scale_factor": 1}
         for o in (mobile_opts, desktop_opts):
             o["ignore_https_errors"] = args.ignore_https_errors
 
         variants = [("mobile", mobile_opts), ("desktop", desktop_opts)]
-        if args.only:
-            variants = [v for v in variants if v[0] == args.only]
 
         # --no-sandbox is needed when Chromium runs as root in a container.
         launch = {"headless": True, "args": ["--no-sandbox", "--disable-dev-shm-usage"]}
